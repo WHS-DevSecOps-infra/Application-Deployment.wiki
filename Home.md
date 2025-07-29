@@ -249,27 +249,25 @@ CI/CD는 코드 변경 사항을 효율적으로 통합(Continuous Integration) 
 테이블에서 Plan의 상태, 실행한 파일의 경로와 시간을 파악할 수 있습니다. 
 
 - Status
-    - success: terraform plan 시 변경 사항이 오류 없이 정상적으로 적용될 예정일 경우 표시 Plan output을 통해 변경된 리소스 및 설정을 확인 가능, 변경 사항이 없는 경우 “no changes”라는 문구 표시
-    - failed:  Terraform plan 시 변경 사항이 정상적으로 적용되지 않고, 오류가 발생할 때 표시
-        
-        구체적인 오류 내용은 아래의 Plan Error에서 확인 가능
+    - success: Terraform plan 시 변경 사항이 오류 없이 정상적으로 적용될 예정일 경우 표시 
+               Plan output을 통해 변경된 리소스 및 설정 확인 가능, 변경 사항이 없는 경우 “no changes”라는 문구 표시
+    - failed: Terraform plan 시 변경 사항이 정상적으로 적용되지 않고, 오류가 발생할 때 표시
+              구체적인 오류 내용은 아래의 Plan Error에서 확인 가능
         
 - Directory: 변경된 인프라 파일 중 plan을 실행한 파일 경로
 - Executed At: Terraform plan 명령어가 실행된 날짜와 시간
 
-![image.png](attachment:81b93d23-0069-49e6-97dc-95849e97531e:image.png)
+<img width="1145" height="787" alt="image (2)" src="https://github.com/user-attachments/assets/1b71c2d5-511e-4d64-b817-de480016e4cc" />
 
 **[PR comment:  Infracost 비용 분석 결과]**
 
 1. 리소스 비용이 없는 경우
     
-    ![image.png](attachment:0e4c450b-740d-446a-b401-cc9c8a305e4a:image.png)
-    
+<img width="1021" height="243" alt="image (3)" src="https://github.com/user-attachments/assets/30e96b87-8e88-46bd-a017-277bdf618af6" />
 
-1. 리소스 비용이 나온 경우
+2. 리소스 비용이 나온 경우
     
-    ![image.png](attachment:b907a2b3-a7bb-4c73-9099-1c43eda3e8a2:dc11a1e0-080a-48f3-9a85-d9757103bc1d.png)
-    
+<img width="773" height="183" alt="image (4)" src="https://github.com/user-attachments/assets/71b98350-c066-4bce-9c84-09424c5c2179" />
 
 **CD 파이프라인 (cd.yml)**
 
