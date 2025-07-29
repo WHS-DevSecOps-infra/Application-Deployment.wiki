@@ -192,80 +192,96 @@ terraform {
 
 ## 5. CI/CD
 
-- CI/CD 정의 및 사용 목적
-    - CI (Continuous Integration)
-        - 개발자가 변경한 코드를 지속적으로 통합하여 충돌을 조기에 발견
-    - CD (Continuous Deployment)
-        - CI 이후의 코드를 자동화된 절차를 통해 운영 환경에 배포
-    - 목적
-        - 코드 변경 사항을 빠르게 검증하고 배포함으로써 배포 속도 향상
-        - 자동화로 사람에 의한 실수 감소
-        - 품질 유지 및 관리 효율화
-- 사용 도구 및 기술
-    - Github Actions
-    - AWS Credential → OIDC (코드화 내용도 함께 명시)
-    - infracost
-    - trivy(tfsec)
-- CI/CD 파이프라인 단계 설명
-    - **ci.yml**
-        - 단계별 설명
-            - CI 코드 실행
-                - main으로 PR이 날라오면 실행
-                - 각 repository에서 사용하는 디렉토리의 경로가 변경되었을 경우에만 실행
-                
-                [변경된 파일 감지]
-                
-                - main 브랜치의 코드와 PR날린 코드를 비교해 변경된 파일을 감지
-                - 디렉토리명과 IAM Role 키와 매핑
-                - 변경된 디렉토리들 중 .tf 파일이 있는 디렉토리만 필터링
-                    
-                    이때 .tf 파일만 감지하는 이유는 각 repository에는 인프라 리소스 관련 파일 뿐만 아니라 ci.yml이나 템플릿,
-                    
-                - 변경된 디렉토리명을 matrix 에 담아 배열로 저장
-                
-                terraform ci 진행
-                
-                - OIDC를 통한 인증 진행
-                - Terraform CLI를 설치
-                - 보안스캐너인 tfsec을 설치하여 스캔 진행
-                
-                → HIGH 이상의 취약점 발견 시, 실행 실패
-                
-                → LOW와 MEDIUM의 경우, slack으로 알림 전송( 여기서 보완해야함> 단순히 보안 알림 정도면 부족함)
-                
-                - terraform init을 통한 백엔드 설정 초기화
-                - 코드 포맷 및 문법 오류 검사
-                - terraform plan을 통해 실제 배포 전 변경사항 확인 가능, 변경사항 적용 전 오류 확인 가능
-                - PR comment를 통해 terraform plan 결과와 오류 내용, infracost 비용 분석 결과, drift 발생 시 확인 가능
-        - [PR comment] Terraform Plan 결과 출력
-            
-            테이블에서 Plan의 상태, 실행한 파일의 경로와 시간을 파악할 수 있습니다. 
-            
-            - Status
-                - success: Terraform plan 시 변경사항이 오류 없이 정상적으로 적용될 계획일 때 표시됩니다.
-                - failed:  Terraform plan 시 변경사항이 정상적으로 적용되지 않고, 오류가 발생할 때 표시됩니다. 구체적인 오류 내용은 아래의 Plan Error에서 확인할 수 있습니다.
-            - Directory: 변경된 인프라 파일 중 plan을 실행한 파일 경로를 표시합니다.
-            - Executed At: Terraform plan 명령어가 실행된 날짜와 시간을 표시합니다.
+### 1) 개요
 
-<img width="100%" height="100%" alt="image1" src="https://github.com/user-attachments/assets/08e589a9-9422-452f-a6c6-8158956becc7" />
+CI/CD는 코드 변경 사항을 효율적으로 통합(Continuous Integration) 하고, 자동화된 방식으로 배포(Continuous Deployment) 하는 일련의 프로세스를 의미합니다.
 
+**[CI (지속적인 통합)]**
 
-  1. 리소스 비용이 없는 경우
+- 개발자가 변경한 코드를 지속적으로 통합
+- 충돌 조기 발견 및 자동 테스트로 품질 유지
 
-<img width="100%" height="100%" alt="image2" src="https://github.com/user-attachments/assets/496bb3b6-b694-4917-8634-c65bef07550a" />
+**[CD (지속적인 배포)]**
 
-  2. 리소스 비용이 나온 경우
+- 테스트를 통과한 코드를 운영 환경에 자동으로 배포
+- 배포 속도 향상 및 수작업 최소화
 
-<img width="100%" height="100%" alt="image3" src="https://github.com/user-attachments/assets/d2b72e29-ce19-42c4-9f71-4caffbc35f8a" />
+**[도입 효과]**
 
-- **cd.yml**
-    - 단계별 설명
-        - main 브랜치에 push 될 때 실행
-        - 변경 경로 감지
-            - dorny/paths-filter 액션으로 어떤 디렉토리가 변경되었는지 확인
-            - 변경이 감지되면 해당 경로들을 matrix 형식으로 정리
-            - .terraform 폴더나 modules 하위는 무시하도록 설정
-            - 변경된 경로에 .tf 파일이 1개 이상 있어야 적용
-        - matrix 기반 반복 실행 (terraform apply)
-            - 각 변경 디렉토리에 대해 반복적으로 terraform 적용
-            - OIDC 기반으로 각 AWS 계정에 인증 후 적용
+- 빠른 피드백
+- 수작업 배포로 인한 실수 감소
+- 품질 유지 및 관리 효율화
+
+### 2) 사용 도구 및 기술 스택
+
+- **Github Actions**를 통한 워크플로우 자동화
+- **AWS OIDC 기반 인증**을 통한 AWS 자격 증명
+- **Infracost**를 통한 리소스 변경에 따른 비용 예측
+- **Trivy(tfsec)**를 통한 인프라 보안 취약점 스캐너
+
+### 3) 파이프라인 구성
+
+**CI 파이프라인 (ci.yml)**
+
+- 실행 조건: main 브랜치로 Pull Request 생성 시
+- 변경 감지: 변경된 .tf 파일 존재 여부를 기준으로 실행 대상 디렉토리 필터링
+- Matrix 구성: 변경된 디렉토리를 배열로 구성해 병렬 실행
+
+**단계별 설명:**
+
+1. 변경 디렉토리 감지
+    - PR 브랜치 vs main 브랜치 비교하여 변경 파일 추출
+    - .tf 파일 포함 여부로 CI 대상 디렉토리 필터링
+2. Terraform 실행
+    - OIDC 기반 AWS 인증
+    - terraform init, fmt, validate 실행
+    - terraform plan 결과 PR 댓글로 출력
+3. 보안 스캔 (tfsec)
+    - HIGH 이상 취약점 발생 시 실패 처리
+    - LOW / MEDIUM 경고는 Slack 알림
+4. 비용 분석 (Infracost)
+    - 변경 리소스 비용 분석 결과 PR 댓글로 출력
+5. Drift 탐지
+    - 변경 사항과 현재 상태가 불일치할 경우 알림 표시
+
+**[PR comment: terraform Plan 결과 출력]**
+
+테이블에서 Plan의 상태, 실행한 파일의 경로와 시간을 파악할 수 있습니다. 
+
+- Status
+    - success: terraform plan 시 변경 사항이 오류 없이 정상적으로 적용될 예정일 경우 표시 Plan output을 통해 변경된 리소스 및 설정을 확인 가능, 변경 사항이 없는 경우 “no changes”라는 문구 표시
+    - failed:  Terraform plan 시 변경 사항이 정상적으로 적용되지 않고, 오류가 발생할 때 표시
+        
+        구체적인 오류 내용은 아래의 Plan Error에서 확인 가능
+        
+- Directory: 변경된 인프라 파일 중 plan을 실행한 파일 경로
+- Executed At: Terraform plan 명령어가 실행된 날짜와 시간
+
+![image.png](attachment:81b93d23-0069-49e6-97dc-95849e97531e:image.png)
+
+**[PR comment:  Infracost 비용 분석 결과]**
+
+1. 리소스 비용이 없는 경우
+    
+    ![image.png](attachment:0e4c450b-740d-446a-b401-cc9c8a305e4a:image.png)
+    
+
+1. 리소스 비용이 나온 경우
+    
+    ![image.png](attachment:b907a2b3-a7bb-4c73-9099-1c43eda3e8a2:dc11a1e0-080a-48f3-9a85-d9757103bc1d.png)
+    
+
+**CD 파이프라인 (cd.yml)**
+
+- 실행 조건: main 브랜치에 변경 사항 push 될 때
+- 변경 감지: dorny/paths-filter 사용하여 .tf 파일 변경 유무 확인
+- 제외 조건: .terraform, modules 하위는 무시
+
+**단계별 설명:**
+
+1. Matrix 기반 실행
+    - 변경된 경로를 기준으로 반복 적용
+    - 경로별 Terraform apply 실행
+2. 인증 방식
+    - OIDC 기반 AWS 인증
+    - 각 디렉토리별 연결된 계정 Role에 권한 위임
