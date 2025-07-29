@@ -257,7 +257,7 @@ CI/CD는 코드 변경 사항을 효율적으로 통합(Continuous Integration) 
 - Directory: 변경된 인프라 파일 중 plan을 실행한 파일 경로
 - Executed At: Terraform plan 명령어가 실행된 날짜와 시간
 
-<img width="900" height="500" alt="image (2)" src="https://github.com/user-attachments/assets/1b71c2d5-511e-4d64-b817-de480016e4cc" />
+<img width="800" height="700" alt="image (2)" src="https://github.com/user-attachments/assets/1b71c2d5-511e-4d64-b817-de480016e4cc" />
 
 **[PR comment:  Infracost 비용 분석 결과]**
 
